@@ -3,19 +3,22 @@ import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import { CheckIcon } from "@radix-ui/react-icons";
 import { cn } from "@/lib/utils";
 
-interface Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface Props extends CheckboxPrimitive.CheckboxProps {
   border?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
-function CheckboxComponent(
-  { children, border = !children, defaultChecked, className, ...props }: Props,
-  ref: React.Ref<HTMLButtonElement>,
-) {
+export function Checkbox({
+  children,
+  border = !children,
+  className,
+  ref,
+  ...props
+}: Props) {
   return (
     <CheckboxPrimitive.Root
       {...props}
       ref={ref}
-      defaultChecked={defaultChecked}
       className={cn(
         "cursor-pointer rounded-md transition-all",
         border ? "h-6 w-6 md:h-4 md:w-4 border-2" : "h-11 w-11 md:h-6 md:w-6",
@@ -30,10 +33,8 @@ function CheckboxComponent(
         forceMount={Boolean(children) || undefined}
         className="grid h-full w-full place-items-center"
       >
-        {children || <CheckIcon className="h-full w-full"></CheckIcon>}
+        {children || <CheckIcon className="h-full w-full" />}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
 }
-
-export const Checkbox = React.forwardRef(CheckboxComponent);

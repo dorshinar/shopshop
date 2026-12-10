@@ -1,80 +1,180 @@
 "use server";
 
-import { db } from "@/db/db";
+import { getDb } from "@/db/db";
 import { items } from "@/db/schema";
-import { eq, inArray, and } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import invariant from "tiny-invariant";
+import {
+  isUniqueConstraintError,
+  parseItemId,
+  parseItemIds,
+  parseItemName,
+} from "./validation";
 
-export async function insertItem(formData: FormData) {
-  let item = formData.get("item");
-  invariant(typeof item === "string", "item name must be provided");
+export type ActionResult<T = void> =
+  | (T extends void ? { ok: true } : { ok: true; data: T })
+  | { ok: false; error: string };
 
-  if (item.length === 0) {
-    throw new Error("item name cannot be empty");
+export async function insertItem(name: string): Promise<ActionResult> {
+  const parsed = parseItemName(name);
+  if (!parsed.ok) {
+    return parsed;
   }
 
-  await db
-    .insert(items)
-    .values({ name: item })
-    .onConflictDoUpdate({ target: items.name, set: { checked: false } });
+  try {
+    await getDb()
+      .insert(items)
+      .values({ name: parsed.value })
+      .onConflictDoUpdate({ target: items.name, set: { checked: false } });
 
-  revalidatePath("/");
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to insert item:", error);
+    return { ok: false, error: "Failed to add item" };
+  }
 }
 
-export async function updateRecurring(formData: FormData) {
-  await db
-    .update(items)
-    .set({ recurring: formData.get("recurring")?.toString() === "on" })
-    .where(eq(items.id, formData.get("id")?.toString() ?? ""));
+export async function updateRecurring(
+  id: string,
+  recurring: boolean,
+): Promise<ActionResult> {
+  const parsedId = parseItemId(id);
+  if (!parsedId.ok) {
+    return parsedId;
+  }
 
-  revalidatePath("/");
+  if (typeof recurring !== "boolean") {
+    return { ok: false, error: "Invalid recurring value" };
+  }
+
+  try {
+    await getDb()
+      .update(items)
+      .set({ recurring })
+      .where(eq(items.id, parsedId.value));
+
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to update recurring status:", error);
+    return { ok: false, error: "Failed to update recurring status" };
+  }
 }
 
-export async function deleteItem(formData: FormData) {
-  await db
-    .delete(items)
-    .where(eq(items.id, formData.get("id")?.toString() ?? ""));
+export async function deleteItem(id: string): Promise<ActionResult> {
+  const parsedId = parseItemId(id);
+  if (!parsedId.ok) {
+    return parsedId;
+  }
 
-  revalidatePath("/");
+  try {
+    await getDb().delete(items).where(eq(items.id, parsedId.value));
+
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to delete item:", error);
+    return { ok: false, error: "Failed to delete item" };
+  }
 }
 
-export async function checkItem(formData: FormData) {
-  await db
-    .update(items)
-    .set({ checked: formData.get("checked")?.toString() === "on" })
-    .where(eq(items.id, formData.get("id")?.toString() ?? ""));
+export async function checkItem(
+  id: string,
+  checked: boolean,
+): Promise<ActionResult> {
+  const parsedId = parseItemId(id);
+  if (!parsedId.ok) {
+    return parsedId;
+  }
 
-  revalidatePath("/");
+  if (typeof checked !== "boolean") {
+    return { ok: false, error: "Invalid checked value" };
+  }
+
+  try {
+    await getDb()
+      .update(items)
+      .set({ checked })
+      .where(eq(items.id, parsedId.value));
+
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to update item checked status:", error);
+    return { ok: false, error: "Failed to update item" };
+  }
 }
 
-export async function updateName(formData: FormData) {
-  await db
-    .update(items)
-    .set({ name: formData.get("name")?.toString() })
-    .where(eq(items.id, formData.get("id")?.toString() ?? ""));
+export async function updateName(
+  id: string,
+  name: string,
+): Promise<ActionResult> {
+  const parsedId = parseItemId(id);
+  if (!parsedId.ok) {
+    return parsedId;
+  }
 
-  revalidatePath("/");
+  const parsedName = parseItemName(name);
+  if (!parsedName.ok) {
+    return parsedName;
+  }
+
+  try {
+    await getDb()
+      .update(items)
+      .set({ name: parsedName.value })
+      .where(eq(items.id, parsedId.value));
+
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return { ok: false, error: `"${parsedName.value}" already exists` };
+    }
+    console.error("Failed to rename item:", error);
+    return { ok: false, error: "Failed to rename item" };
+  }
 }
 
-export async function restoreRecurring() {
-  const restoredItems = await db
-    .update(items)
-    .set({ checked: false })
-    .where(and(eq(items.recurring, true), eq(items.checked, true)))
-    .returning({ id: items.id });
+export async function restoreRecurring(): Promise<ActionResult<string[]>> {
+  try {
+    const restoredItems = await getDb()
+      .update(items)
+      .set({ checked: false })
+      .where(and(eq(items.recurring, true), eq(items.checked, true)))
+      .returning({ id: items.id });
 
-  revalidatePath("/");
-  return restoredItems.map((item) => item.id);
+    revalidatePath("/");
+    return { ok: true, data: restoredItems.map((item) => item.id) };
+  } catch (error) {
+    console.error("Failed to restore recurring items:", error);
+    return { ok: false, error: "Failed to restore recurring items" };
+  }
 }
 
-export async function undoRestoreRecurring(itemIds: string[]) {
-  if (itemIds.length === 0) return;
+export async function undoRestoreRecurring(
+  itemIds: string[],
+): Promise<ActionResult> {
+  const parsedIds = parseItemIds(itemIds);
+  if (!parsedIds.ok) {
+    return parsedIds;
+  }
 
-  await db
-    .update(items)
-    .set({ checked: true })
-    .where(inArray(items.id, itemIds));
+  if (parsedIds.value.length === 0) {
+    return { ok: true };
+  }
 
-  revalidatePath("/");
+  try {
+    await getDb()
+      .update(items)
+      .set({ checked: true })
+      .where(inArray(items.id, parsedIds.value));
+
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    console.error("Failed to undo restore recurring items:", error);
+    return { ok: false, error: "Failed to undo restore" };
+  }
 }
