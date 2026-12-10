@@ -1,14 +1,15 @@
 import { cn } from "@/lib/utils";
 import "./globals.css";
 import { Inter as FontSans } from "next/font/google";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Metadata, Viewport } from "next";
 
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f9fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c2536" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1320" },
   ],
 };
 
@@ -35,14 +36,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full bg-slate-100 dark:bg-slate-900">
+    <html lang="en" className="h-full bg-background">
       <body
         className={cn(
-          "min-h-full bg-gradient-to-b bg-fixed from-slate-100 to-slate-200 font-sans antialiased w-full text-slate-800 accent-sky-600 dark:from-slate-900 dark:to-slate-800 dark:text-slate-50 pb-[env(safe-area-inset-bottom)]",
+          "relative min-h-full w-full bg-background font-sans text-foreground antialiased pb-[env(safe-area-inset-bottom)]",
           fontSans.variable,
         )}
       >
-        {children}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,color-mix(in_oklch,var(--primary)_14%,transparent),transparent_70%)]"
+        />
+        <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
       </body>
     </html>

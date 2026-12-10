@@ -1,19 +1,85 @@
 @import "tailwindcss";
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.978 0.005 250);
+  --foreground: oklch(0.185 0.02 258);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.185 0.02 258);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.185 0.02 258);
+  --primary: oklch(0.545 0.195 257);
+  --primary-foreground: oklch(0.99 0.004 257);
+  --secondary: oklch(0.952 0.01 250);
+  --secondary-foreground: oklch(0.25 0.025 258);
+  --muted: oklch(0.952 0.008 250);
+  --muted-foreground: oklch(0.49 0.02 255);
+  --accent: oklch(0.946 0.026 254);
+  --accent-foreground: oklch(0.37 0.145 257);
+  --destructive: oklch(0.577 0.215 25);
+  --destructive-foreground: oklch(0.99 0.005 25);
+  --border: oklch(0.908 0.01 250);
+  --input: oklch(0.89 0.012 250);
+  --ring: oklch(0.545 0.195 257);
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.14 0.016 258);
+    --foreground: oklch(0.96 0.008 250);
+    --card: oklch(0.188 0.019 258);
+    --card-foreground: oklch(0.96 0.008 250);
+    --popover: oklch(0.205 0.02 258);
+    --popover-foreground: oklch(0.96 0.008 250);
+    --primary: oklch(0.62 0.19 255);
+    --primary-foreground: oklch(0.99 0.005 255);
+    --secondary: oklch(0.245 0.02 258);
+    --secondary-foreground: oklch(0.94 0.008 250);
+    --muted: oklch(0.238 0.019 258);
+    --muted-foreground: oklch(0.67 0.018 252);
+    --accent: oklch(0.265 0.045 255);
+    --accent-foreground: oklch(0.84 0.1 252);
+    --destructive: oklch(0.64 0.205 25);
+    --destructive-foreground: oklch(0.98 0.005 25);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.62 0.19 255);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
+
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
   }
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@/components/button";
+import { AlertCircle, RotateCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function ErrorPage({
   error,
@@ -16,19 +18,23 @@ export default function ErrorPage({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-lg dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-          Something went wrong
-        </h2>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Could not load your shopping list. Please try again.
-        </p>
-        <div className="mt-4 flex justify-center">
-          <Button type="button" onClick={reset}>
+      <Card className="w-full max-w-md text-center">
+        <CardContent className="flex flex-col items-center gap-3 pt-6">
+          <div className="flex size-11 items-center justify-center rounded-full bg-destructive/12 text-destructive">
+            <AlertCircle className="size-5" />
+          </div>
+          <h2 className="text-lg font-semibold text-foreground">
+            Something went wrong
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Could not load your shopping list. Please try again.
+          </p>
+          <Button type="button" onClick={reset} className="mt-2">
+            <RotateCw className="size-4" />
             Try again
           </Button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </main>
   );
 }

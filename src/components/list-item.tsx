@@ -1,11 +1,17 @@
+"use client";
+
 import { useRef, useState } from "react";
-import Input from "./input";
-import { SymbolIcon, TrashIcon } from "@radix-ui/react-icons";
-import { Checkbox } from "./checkbox";
-import { Item } from "@/db/schema";
-import { IconButton } from "./icon-button";
-import { cn } from "@/lib/utils";
+import { Repeat, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Item } from "@/db/schema";
+import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface Props {
   item: Item;
@@ -53,43 +59,57 @@ export function ListItem({
   }
 
   return (
-    <li className="mt-1 flex items-center justify-end gap-2 first:mt-0 p-2 -mx-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-      <div className="flex items-center">
-        <Checkbox
-          checked={item.recurring}
-          onCheckedChange={(checked) =>
-            onToggleRecurring(item.id, checked === true)
-          }
-          aria-label={`set ${item.name} as ${
-            item.recurring ? "non-recurring" : "recurring"
-          }`}
-          className="group p-2 md:p-0"
-        >
-          <SymbolIcon
+    <li className="group flex items-center gap-1 sm:gap-2 py-1.5 sm:py-1.5 px-0.5 sm:px-1.5 sm:rounded-xl transition-colors sm:hover:bg-muted/60 focus-within:bg-muted/40">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onToggleRecurring(item.id, !item.recurring)}
+            aria-pressed={item.recurring}
+            aria-label={`set ${item.name} as ${
+              item.recurring ? "non-recurring" : "recurring"
+            }`}
             className={cn(
-              "h-5 w-5 md:h-4 md:w-4",
-              "group-data-[state='checked']:opacity-100 group-data-[state='unchecked']:opacity-50",
-              "transition-opacity",
+              "size-8 rounded-lg transition-all",
+              item.recurring
+                ? "bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/25 hover:bg-amber-500/25 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
+                : "text-muted-foreground/45 hover:text-foreground sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
             )}
-          />
-        </Checkbox>
-      </div>
-      <div className="flex items-center text-center">
-        <IconButton
-          type="button"
-          onClick={() => onDelete(item.id)}
-          aria-label={`delete ${item.name}`}
-          Icon={TrashIcon}
-        />
-      </div>
+          >
+            <Repeat className="size-3.5 sm:size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {item.recurring ? "Recurring staple" : "Mark as recurring"}
+        </TooltipContent>
+      </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => onDelete(item.id)}
+            aria-label={`delete ${item.name}`}
+            className="size-8 rounded-lg text-muted-foreground/45 transition-all hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          >
+            <Trash2 className="size-3.5 sm:size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Delete item</TooltipContent>
+      </Tooltip>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
           inputRef.current?.blur();
         }}
-        className="grid shrink-0 grow basis-20 place-items-center"
+        className="min-w-0 flex-1"
       >
-        <Input
+        <input
           ref={inputRef}
           dir="auto"
           name="name"
@@ -109,14 +129,20 @@ export function ListItem({
               e.currentTarget.blur();
             }
           }}
-          fullWidth
-          textEllipsis
           autoComplete="off"
-          secondary={item.checked}
           aria-label={`edit ${item.name} name`}
+          className={cn(
+            "w-full truncate rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2.5 py-1 text-base sm:text-[15px] transition-all outline-none",
+            "focus:border-input focus:bg-background focus:ring-2 focus:ring-ring/20",
+            "selection:bg-primary/20",
+            item.checked
+              ? "font-normal text-muted-foreground line-through decoration-muted-foreground/50"
+              : "font-medium text-foreground",
+          )}
         />
       </form>
-      <div className="flex items-center">
+
+      <div className="flex size-9 sm:size-8 shrink-0 items-center justify-center">
         <Checkbox
           checked={item.checked}
           onCheckedChange={(checked) =>
@@ -125,7 +151,6 @@ export function ListItem({
           aria-label={`toggle ${item.name} ${
             item.checked ? "unchecked" : "checked"
           }`}
-          border
         />
       </div>
     </li>
