@@ -1,7 +1,9 @@
+"use client";
+
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { Item } from "@/db/schema";
-import { IconButton } from "./icon-button";
-import { PlusIcon } from "@radix-ui/react-icons";
+import { Button } from "@/components/ui/button";
 import { Combobox } from "./combobox";
 
 interface Props {
@@ -12,37 +14,42 @@ interface Props {
 export function AddItem({ items, onItemAdded }: Props) {
   const [value, setValue] = useState("");
 
+  function submit(rawValue: string) {
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0) {
+      return;
+    }
+
+    setValue("");
+    onItemAdded(trimmed);
+  }
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-
-        const trimmed = value.trim();
-        if (trimmed.length === 0) {
-          return;
-        }
-
-        setValue("");
-        onItemAdded(trimmed);
+        submit(value);
       }}
-      className="mt-1 w-full"
+      className="w-full"
     >
       <div className="flex items-center gap-2">
-        <span className="min-h-11 min-w-11 md:min-h-4 md:min-w-4" />
-        <span className="min-h-11 min-w-11 md:min-h-4 md:min-w-4" />
         <Combobox
           name="item"
           value={value}
           onChange={setValue}
-          label="add item to list"
+          onSelectOption={submit}
+          label="Add item to list"
           options={items}
         />
-        <IconButton
+        <Button
           type="submit"
-          aria-label="add item"
-          Icon={PlusIcon}
-          size="small"
-        />
+          disabled={value.trim().length === 0}
+          aria-label="Add item"
+          className="h-11 rounded-xl px-3.5 sm:px-4"
+        >
+          <Plus className="size-4.5 stroke-[2.5]" />
+          <span className="hidden sm:inline">Add</span>
+        </Button>
       </div>
     </form>
   );
