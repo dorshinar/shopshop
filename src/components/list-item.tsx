@@ -59,7 +59,7 @@ export function ListItem({
   }
 
   return (
-    <li className="group flex items-center gap-1.5 sm:gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-muted/60 focus-within:bg-muted/50">
+    <li className="group flex items-center gap-1 sm:gap-2 py-1.5 sm:py-1.5 px-0.5 sm:px-1.5 sm:rounded-xl transition-colors sm:hover:bg-muted/60 focus-within:bg-muted/40">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -72,13 +72,13 @@ export function ListItem({
               item.recurring ? "non-recurring" : "recurring"
             }`}
             className={cn(
-              "size-9 sm:size-8 rounded-lg transition-all",
+              "size-8 rounded-lg transition-all",
               item.recurring
                 ? "bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/25 hover:bg-amber-500/25 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
-                : "text-muted-foreground/50 hover:text-foreground sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                : "text-muted-foreground/45 hover:text-foreground sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
             )}
           >
-            <Repeat className="size-4" />
+            <Repeat className="size-3.5 sm:size-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>
@@ -94,9 +94,9 @@ export function ListItem({
             size="icon-sm"
             onClick={() => onDelete(item.id)}
             aria-label={`delete ${item.name}`}
-            className="size-9 sm:size-8 rounded-lg text-muted-foreground/50 transition-all hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="size-8 rounded-lg text-muted-foreground/45 transition-all hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
-            <Trash2 className="size-4" />
+            <Trash2 className="size-3.5 sm:size-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>Delete item</TooltipContent>
@@ -132,7 +132,7 @@ export function ListItem({
           autoComplete="off"
           aria-label={`edit ${item.name} name`}
           className={cn(
-            "w-full truncate rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-base sm:text-[15px] transition-all outline-none",
+            "w-full truncate rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2.5 py-1 text-base sm:text-[15px] transition-all outline-none",
             "focus:border-input focus:bg-background focus:ring-2 focus:ring-ring/20",
             "selection:bg-primary/20",
             item.checked
@@ -142,7 +142,7 @@ export function ListItem({
         />
       </form>
 
-      <div className="flex size-10 sm:size-8 shrink-0 items-center justify-center">
+      <div className="flex size-9 sm:size-8 shrink-0 items-center justify-center">
         <Checkbox
           checked={item.checked}
           onCheckedChange={(checked) =>

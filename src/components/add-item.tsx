@@ -45,7 +45,7 @@ export function AddItem({ items, onItemAdded }: Props) {
           type="submit"
           disabled={value.trim().length === 0}
           aria-label="Add item"
-          className="h-11 rounded-xl px-3.5 sm:px-4"
+          className="h-10 sm:h-11 rounded-xl px-3 sm:px-4"
         >
           <Plus className="size-4.5 stroke-[2.5]" />
           <span className="hidden sm:inline">Add</span>

@@ -162,27 +162,27 @@ export function ListsWrapper({ itemsPromise }: Props) {
 
   return (
     <Card className="w-full max-w-xl shadow-md shadow-black/[0.03] dark:shadow-black/25">
-      <CardHeader className="gap-4 pb-4">
+      <CardHeader className="gap-3 p-3.5 pb-3 sm:gap-4 sm:p-6 sm:pb-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             {allDone ? (
-              <Badge variant="emerald" className="px-2.5 py-1 text-xs">
-                <Sparkles className="size-3.5" />
+              <Badge variant="blue" className="px-2.5 py-0.5 text-xs">
+                <Sparkles className="size-3" />
                 All done
               </Badge>
             ) : (
-              <Badge variant="emerald" className="px-2.5 py-1 text-xs">
+              <Badge variant="blue" className="px-2.5 py-0.5 text-xs">
                 {unchecked.length} to buy
               </Badge>
             )}
             {totalCount > 0 && (
-              <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                {checked.length} of {totalCount} checked
+              <span className="truncate text-xs font-medium tabular-nums text-muted-foreground">
+                {checked.length}/{totalCount} checked
               </span>
             )}
           </div>
           {totalCount > 0 && (
-            <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
               {progressPercent}%
             </span>
           )}
@@ -211,9 +211,9 @@ export function ListsWrapper({ itemsPromise }: Props) {
         <AddItem items={optimisticItems} onItemAdded={handleAddItem} />
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-4 px-3.5 pb-4 sm:gap-5 sm:px-6 sm:pb-6">
         {unchecked.length > 0 ? (
-          <ul className="flex w-full flex-col gap-0.5">
+          <ul className="flex w-full flex-col divide-y divide-border/55 sm:divide-y-0 sm:gap-0.5">
             {unchecked.map((item) => (
               <ListItem
                 key={item.id}
@@ -226,13 +226,13 @@ export function ListsWrapper({ itemsPromise }: Props) {
             ))}
           </ul>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-8 text-center">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-5 py-7 text-center">
             {allDone ? (
               <>
-                <div className="flex size-11 items-center justify-center rounded-full bg-primary/12 text-primary">
-                  <CheckCircle2 className="size-6" />
+                <div className="flex size-10 items-center justify-center rounded-full bg-primary/12 text-primary">
+                  <CheckCircle2 className="size-5" />
                 </div>
-                <p className="mt-3 text-sm font-semibold text-foreground">
+                <p className="mt-2.5 text-sm font-semibold text-foreground">
                   Everything&apos;s in the cart
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -244,7 +244,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
                     variant="outline"
                     size="sm"
                     onClick={handleRestoreRecurring}
-                    className="mt-4"
+                    className="mt-3.5"
                   >
                     <RotateCcw className="size-3.5" />
                     Restore {recurringCheckedCount} recurring
@@ -253,10 +253,10 @@ export function ListsWrapper({ itemsPromise }: Props) {
               </>
             ) : (
               <>
-                <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <ShoppingBasket className="size-5" />
                 </div>
-                <p className="mt-3 text-sm font-semibold text-foreground">
+                <p className="mt-2.5 text-sm font-semibold text-foreground">
                   Your shopping list is empty
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -273,19 +273,19 @@ export function ListsWrapper({ itemsPromise }: Props) {
 
             <Collapsible open={checkedOpen} onOpenChange={setCheckedOpen}>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center">
+                <h2 className="flex items-center min-w-0">
                   <CollapsibleTrigger asChild>
                     <button
                       type="button"
-                      className="group inline-flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                      className="group inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                     >
                       <ChevronDown
                         className={cn(
-                          "size-4 transition-transform duration-200",
+                          "size-4 shrink-0 transition-transform duration-200",
                           !checkedOpen && "-rotate-90",
                         )}
                       />
-                      <span>Checked items</span>
+                      <span className="truncate">Checked</span>
                       <Badge variant="secondary" className="tabular-nums">
                         {checked.length}
                       </Badge>
@@ -299,10 +299,11 @@ export function ListsWrapper({ itemsPromise }: Props) {
                   size="sm"
                   disabled={recurringCheckedCount === 0}
                   onClick={handleRestoreRecurring}
-                  className="h-8 gap-1.5 rounded-lg"
+                  className="h-8 shrink-0 gap-1.5 rounded-lg px-2.5 sm:px-3"
                 >
                   <RotateCcw className="size-3.5" />
-                  <span>Restore recurring</span>
+                  <span className="sm:hidden">Restore</span>
+                  <span className="hidden sm:inline">Restore recurring</span>
                   {recurringCheckedCount > 0 && (
                     <Badge
                       variant="amber"
@@ -314,8 +315,8 @@ export function ListsWrapper({ itemsPromise }: Props) {
                 </Button>
               </div>
 
-              <CollapsibleContent className="mt-2">
-                <ul className="flex w-full flex-col gap-0.5 opacity-85">
+              <CollapsibleContent className="mt-1.5 sm:mt-2">
+                <ul className="flex w-full flex-col divide-y divide-border/45 sm:divide-y-0 sm:gap-0.5 opacity-85">
                   {checked.map((item) => (
                     <ListItem
                       key={item.id}

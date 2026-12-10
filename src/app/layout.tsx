@@ -8,8 +8,8 @@ import { Metadata, Viewport } from "next";
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f9f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f141d" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1320" },
   ],
 };
 

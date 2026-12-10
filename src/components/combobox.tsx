@@ -50,7 +50,7 @@ export function Combobox({
       }}
       name={name}
     >
-      <div className="relative grow">
+      <div className="relative grow min-w-0">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70"
@@ -63,47 +63,52 @@ export function Combobox({
           as={Input}
           dir="auto"
           autoComplete="off"
-          className="h-11 rounded-xl bg-muted/45 pl-9 pr-9 border-border/80 focus-visible:bg-background"
+          className="h-10 sm:h-11 rounded-xl bg-muted/45 pl-9 pr-8 border-border/80 focus-visible:bg-background"
         />
         {value.length > 0 && (
           <button
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear item input"
-            className="absolute right-2.5 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         )}
         <ComboboxOptions
           transition
-          className="absolute left-0 right-0 z-30 mt-2 max-h-64 overflow-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 empty:invisible"
+          className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 sm:max-h-64 overflow-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 empty:invisible"
         >
           {trimmed.length > 0 && !hasExactMatch && (
             <ComboboxOption
               value={trimmed}
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors data-focus:bg-accent data-focus:text-accent-foreground"
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors data-focus:bg-accent data-focus:text-accent-foreground"
             >
-              <span className="flex items-center gap-2 font-medium">
-                <Plus className="size-4 text-primary" />
-                <span>Add &ldquo;{trimmed}&rdquo;</span>
+              <span className="flex min-w-0 items-center gap-2 font-medium">
+                <Plus className="size-4 shrink-0 text-primary" />
+                <span className="truncate">Add &ldquo;{trimmed}&rdquo;</span>
               </span>
-              <Badge variant="emerald">New</Badge>
+              <Badge variant="blue" className="text-[11px] px-1.5 py-0">
+                New
+              </Badge>
             </ComboboxOption>
           )}
           {filtered.map((option) => (
             <ComboboxOption
               value={option.name}
               key={option.id}
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors data-focus:bg-accent data-focus:text-accent-foreground"
+              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors data-focus:bg-accent data-focus:text-accent-foreground"
             >
-              <span className="flex items-center gap-1.5 shrink-0">
+              <span className="flex items-center gap-1 shrink-0">
                 {option.recurring && (
-                  <Badge variant="amber" className="px-1.5">
+                  <Badge variant="amber" className="px-1.5 py-0 text-[11px]">
                     <Repeat className="size-3" />
                   </Badge>
                 )}
-                <Badge variant={option.checked ? "outline" : "secondary"}>
+                <Badge
+                  variant={option.checked ? "outline" : "secondary"}
+                  className="px-1.5 py-0 text-[11px]"
+                >
                   {option.checked ? "Restore" : "On list"}
                 </Badge>
               </span>

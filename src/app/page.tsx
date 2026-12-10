@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <>
       <Header>My Fucking Shopping List</Header>
-      <main className="flex flex-col items-center px-3 py-5 sm:px-6 sm:py-8">
+      <main className="flex flex-col items-center px-2.5 py-3 sm:px-6 sm:py-8">
         <Suspense fallback={<ListSkeleton />}>
           <ListsWrapper itemsPromise={items} />
         </Suspense>
