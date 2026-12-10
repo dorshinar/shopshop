@@ -1,40 +1,48 @@
-import React, { Fragment, useState } from "react";
+import React from "react";
 import {
   Combobox as ComboboxBase,
   ComboboxInput,
   ComboboxOption,
   ComboboxOptions,
-  Transition,
 } from "@headlessui/react";
 import Input from "./input";
 import { Item } from "@/db/schema";
 
 interface ComboboxProps {
   options: Item[];
+  value: string;
+  onChange: (value: string) => void;
   name?: string;
   label: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
-function ComboboxComponent(
-  { options, name, label }: ComboboxProps,
-  ref: React.Ref<HTMLInputElement>,
-) {
-  const [query, setQuery] = useState("");
-
-  const filtered = options.filter((option) => option.name.includes(query));
-  const filteredContainsQuery = Boolean(
-    filtered.find((item) => item.name === query),
+export function Combobox({
+  options,
+  value,
+  onChange,
+  name,
+  label,
+  ref,
+}: ComboboxProps) {
+  const normalizedQuery = value.trim().toLowerCase();
+  const filtered = options.filter((option) =>
+    option.name.toLowerCase().includes(normalizedQuery),
+  );
+  const filteredContainsQuery = filtered.some(
+    (item) => item.name.toLowerCase() === normalizedQuery,
   );
 
   return (
     <ComboboxBase
-      defaultValue={""}
-      onChange={(value: string | null) => setQuery(value ?? "")}
+      value={value}
+      onChange={(nextValue: string | null) => onChange(nextValue ?? "")}
       name={name}
     >
       <div className="relative grow">
         <ComboboxInput
-          onChange={(event) => setQuery(event.target.value)}
+          displayValue={(item: string) => item}
+          onChange={(event) => onChange(event.target.value)}
           aria-label={label}
           as={Input}
           ref={ref}
@@ -43,24 +51,18 @@ function ComboboxComponent(
           fullWidth
           textEllipsis
           border
-        ></ComboboxInput>
-        <Transition
-          enter="transition duration-100 ease-out"
-          enterFrom="transform scale-95 opacity-0"
-          enterTo="transform scale-100 opacity-100"
-          leave="transition duration-75 ease-out"
-          leaveFrom="transform scale-100 opacity-100"
-          leaveTo="transform scale-95 opacity-0"
+        />
+        <ComboboxOptions
+          transition
+          className="absolute mt-2 max-h-60 w-full overflow-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200 dark:ring-slate-700 dark:bg-slate-800 z-10 transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 empty:invisible"
         >
-          <ComboboxOptions className="absolute mt-2 max-h-60 w-full overflow-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200 dark:ring-slate-700 dark:bg-slate-800 z-10">
-            {query.length > 0 && !filteredContainsQuery && (
-              <Option value={query} />
-            )}
-            {filtered.map((option) => (
-              <Option value={option.name} key={option.id}></Option>
-            ))}
-          </ComboboxOptions>
-        </Transition>
+          {value.trim().length > 0 && !filteredContainsQuery && (
+            <Option value={value.trim()} />
+          )}
+          {filtered.map((option) => (
+            <Option value={option.name} key={option.id} />
+          ))}
+        </ComboboxOptions>
       </div>
     </ComboboxBase>
   );
@@ -68,24 +70,11 @@ function ComboboxComponent(
 
 function Option({ value }: { value: string }) {
   return (
-    <ComboboxOption value={value} as={Fragment}>
-      {({ active, selected }) => (
-        <li
-          className={`flex flex-row-reverse px-3 py-2 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors
-            ${
-              active
-                ? "bg-sky-50 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300"
-                : selected
-                  ? "bg-slate-100 dark:bg-slate-700"
-                  : ""
-            }
-        `}
-        >
-          {value}
-        </li>
-      )}
+    <ComboboxOption
+      value={value}
+      className="flex flex-row-reverse px-3 py-2 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors data-focus:bg-sky-50 data-focus:text-sky-700 dark:data-focus:bg-sky-900/50 dark:data-focus:text-sky-300 data-selected:bg-slate-100 dark:data-selected:bg-slate-700"
+    >
+      {value}
     </ComboboxOption>
   );
 }
-
-export const Combobox = React.forwardRef(ComboboxComponent);

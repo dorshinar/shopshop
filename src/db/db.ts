@@ -1,5 +1,15 @@
 import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 
-const sql = neon(process.env.POSTGRES_URL!);
-export const db = drizzle(sql);
+let instance: NeonHttpDatabase | undefined;
+
+export function getDb(): NeonHttpDatabase {
+  if (!instance) {
+    const url = process.env.POSTGRES_URL;
+    if (!url) {
+      throw new Error("POSTGRES_URL is not set");
+    }
+    instance = drizzle(neon(url));
+  }
+  return instance;
+}

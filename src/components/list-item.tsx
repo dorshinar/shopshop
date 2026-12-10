@@ -1,64 +1,69 @@
+import { useRef, useState } from "react";
 import Input from "./input";
 import { SymbolIcon, TrashIcon } from "@radix-ui/react-icons";
 import { Checkbox } from "./checkbox";
 import { Item } from "@/db/schema";
 import { IconButton } from "./icon-button";
-import {
-  checkItem,
-  deleteItem,
-  updateName,
-  updateRecurring,
-} from "@/api/actions";
-import { startTransition } from "react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface Props {
   item: Item;
-  disabled?: boolean;
-  onItemChecked(item: Item): void;
-  onItemDeleted(item: Item): void;
-  onItemRecurringUpdated(item: Item): void;
-  onItemNameUpdated(item: Item): void;
+  onToggleChecked: (id: string, checked: boolean) => void;
+  onDelete: (id: string) => void;
+  onToggleRecurring: (id: string, recurring: boolean) => void;
+  onRename: (id: string, name: string) => Promise<boolean>;
 }
 
 export function ListItem({
   item,
-  disabled = false,
-  onItemChecked,
-  onItemDeleted,
-  onItemRecurringUpdated,
-  onItemNameUpdated,
+  onToggleChecked,
+  onDelete,
+  onToggleRecurring,
+  onRename,
 }: Props) {
-  if (!item) {
-    return null;
+  const [draftName, setDraftName] = useState(item.name);
+  const [syncedName, setSyncedName] = useState(item.name);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
+
+  if (item.name !== syncedName) {
+    setSyncedName(item.name);
+    setDraftName(item.name);
+  }
+
+  async function commitRename() {
+    const trimmed = draftName.trim();
+    if (trimmed.length === 0) {
+      setDraftName(item.name);
+      toast.error("Item name cannot be empty");
+      return;
+    }
+
+    if (trimmed === item.name) {
+      setDraftName(item.name);
+      return;
+    }
+
+    setDraftName(trimmed);
+    const ok = await onRename(item.id, trimmed);
+    if (!ok) {
+      setDraftName(item.name);
+    }
   }
 
   return (
-    <li
-      className="mt-1 flex items-center justify-end gap-2 first:mt-0 p-2 -mx-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
-      aria-hidden={disabled}
-    >
-      <form
-        action={updateRecurring}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          startTransition(() => {
-            onItemRecurringUpdated?.(item);
-          });
-          await updateRecurring(new FormData(e.currentTarget));
-        }}
-        className="flex items-center"
-      >
-        <input type="hidden" value={item.id} name="id" />
+    <li className="mt-1 flex items-center justify-end gap-2 first:mt-0 p-2 -mx-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+      <div className="flex items-center">
         <Checkbox
-          defaultChecked={item.recurring}
-          name="recurring"
+          checked={item.recurring}
+          onCheckedChange={(checked) =>
+            onToggleRecurring(item.id, checked === true)
+          }
           aria-label={`set ${item.name} as ${
             item.recurring ? "non-recurring" : "recurring"
           }`}
-          disabled={disabled}
           className="group p-2 md:p-0"
-          type="submit"
         >
           <SymbolIcon
             className={cn(
@@ -66,81 +71,63 @@ export function ListItem({
               "group-data-[state='checked']:opacity-100 group-data-[state='unchecked']:opacity-50",
               "transition-opacity",
             )}
-          ></SymbolIcon>
+          />
         </Checkbox>
-      </form>
-      <form
-        action={deleteItem}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          startTransition(() => {
-            onItemDeleted?.(item);
-          });
-          await deleteItem(new FormData(e.currentTarget));
-        }}
-        className="flex items-center text-center"
-      >
-        <input type="hidden" value={item.id} name="id" />
+      </div>
+      <div className="flex items-center text-center">
         <IconButton
-          disabled={disabled}
+          type="button"
+          onClick={() => onDelete(item.id)}
           aria-label={`delete ${item.name}`}
           Icon={TrashIcon}
-          name="id"
-          value={item.id}
         />
-      </form>
+      </div>
       <form
-        action={updateName}
-        onChange={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          const formData = new FormData(e.currentTarget);
-          startTransition(() => {
-            onItemNameUpdated({
-              ...item,
-              name: formData.get("name")?.toString() ?? "",
-            });
-          });
-
-          await updateName(formData);
+          inputRef.current?.blur();
         }}
         className="grid shrink-0 grow basis-20 place-items-center"
       >
-        <input type="hidden" value={item.id} name="id" />
         <Input
+          ref={inputRef}
           dir="auto"
           name="name"
-          defaultValue={item.name}
-          disabled={disabled}
+          value={draftName}
+          onChange={(e) => setDraftName(e.target.value)}
+          onBlur={() => {
+            if (cancelledRef.current) {
+              cancelledRef.current = false;
+              return;
+            }
+            void commitRename();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              cancelledRef.current = true;
+              setDraftName(item.name);
+              e.currentTarget.blur();
+            }
+          }}
           fullWidth
           textEllipsis
           autoComplete="off"
           secondary={item.checked}
           aria-label={`edit ${item.name} name`}
-        ></Input>
+        />
       </form>
-      <form
-        action={checkItem}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          startTransition(() => {
-            onItemChecked?.(item);
-          });
-          await checkItem(new FormData(e.currentTarget));
-        }}
-        className="flex items-center"
-      >
-        <input type="hidden" value={item.id} name="id" />
+      <div className="flex items-center">
         <Checkbox
-          defaultChecked={item.checked}
-          name="checked"
+          checked={item.checked}
+          onCheckedChange={(checked) =>
+            onToggleChecked(item.id, checked === true)
+          }
           aria-label={`toggle ${item.name} ${
             item.checked ? "unchecked" : "checked"
           }`}
-          disabled={disabled}
-          type="submit"
           border
-        ></Checkbox>
-      </form>
+        />
+      </div>
     </li>
   );
 }

@@ -4,17 +4,23 @@ import { Item } from "@/db/schema";
 import { ListItem } from "./list-item";
 import { startTransition, use, useOptimistic } from "react";
 import { AddItem } from "./add-item";
-import { restoreRecurring, undoRestoreRecurring } from "@/api/actions";
+import {
+  checkItem,
+  deleteItem,
+  insertItem,
+  restoreRecurring,
+  undoRestoreRecurring,
+  updateName,
+  updateRecurring,
+} from "@/api/actions";
 import { Button } from "./button";
 import Separator from "./separator";
 import { toast } from "sonner";
-
-type OptimisticUpdate =
-  | { type: "removeAll" | "restore" }
-  | {
-      type: "add" | "remove" | "update";
-      item: Item;
-    };
+import { createId } from "@paralleldrive/cuid2";
+import {
+  applyOptimisticAction,
+  type OptimisticAction,
+} from "./optimistic-items";
 
 interface Props {
   itemsPromise: Promise<Item[]>;
@@ -22,63 +28,111 @@ interface Props {
 
 export function ListsWrapper({ itemsPromise }: Props) {
   const items = use(itemsPromise);
+  const [optimisticItems, dispatchOptimistic] = useOptimistic<
+    Item[],
+    OptimisticAction
+  >(items, applyOptimisticAction);
 
-  let [unchecked, updateUncheckedOptimistic] = useOptimistic(
-    items.filter((item) => !item.checked),
-    (items, update: OptimisticUpdate) => {
-      if (update.type === "removeAll") {
-        return [];
-      } else if (update.type === "add") {
-        return [...items, update.item];
-      } else if (update.type === "update") {
-        return items.map((item) => {
-          if (item.id === update.item.id) {
-            return update.item;
-          }
+  const unchecked = optimisticItems.filter((item) => !item.checked);
+  const checked = optimisticItems.filter((item) => item.checked);
 
-          return item;
-        });
-      } else if (update.type === "remove") {
-        return items.filter((item) => item.id !== update.item.id);
+  function handleAddItem(name: string) {
+    startTransition(async () => {
+      dispatchOptimistic({ type: "add", id: createId(), name });
+      const result = await insertItem(name);
+      if (!result.ok) {
+        toast.error(result.error);
       }
-
-      return items;
-    },
-  );
-  let [checked, updateCheckedOptimistic] = useOptimistic(
-    items.filter((item) => item.checked),
-    (items, update: OptimisticUpdate) => {
-      if (update.type === "add") {
-        return [...items, update.item];
-      } else if (update.type === "update") {
-        return items.map((item) => {
-          if (item.id === update.item.id) {
-            return update.item;
-          }
-
-          return item;
-        });
-      } else if (update.type === "remove") {
-        return items.filter((item) => item.id !== update.item.id);
-      } else if (update.type === "restore") {
-        return items.filter((item) => !item.recurring);
-      }
-
-      return items;
-    },
-  );
-
-  function onItemChecked(item: Item) {
-    updateUncheckedOptimistic({ item, type: "remove" });
-    updateCheckedOptimistic({ item: { ...item, checked: true }, type: "add" });
+    });
   }
 
-  function onItemUnchecked(item: Item) {
-    updateUncheckedOptimistic({
-      item: { ...item, checked: false },
-      type: "add",
+  function handleToggleChecked(id: string, nextChecked: boolean) {
+    startTransition(async () => {
+      dispatchOptimistic({ type: "toggleChecked", id, checked: nextChecked });
+      const result = await checkItem(id, nextChecked);
+      if (!result.ok) {
+        toast.error(result.error);
+      }
     });
-    updateCheckedOptimistic({ item, type: "remove" });
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      dispatchOptimistic({ type: "delete", id });
+      const result = await deleteItem(id);
+      if (!result.ok) {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleToggleRecurring(id: string, nextRecurring: boolean) {
+    startTransition(async () => {
+      dispatchOptimistic({
+        type: "toggleRecurring",
+        id,
+        recurring: nextRecurring,
+      });
+      const result = await updateRecurring(id, nextRecurring);
+      if (!result.ok) {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleRename(id: string, name: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        dispatchOptimistic({ type: "rename", id, name });
+        const result = await updateName(id, name);
+        if (!result.ok) {
+          toast.error(result.error);
+          resolve(false);
+          return;
+        }
+        resolve(true);
+      });
+    });
+  }
+
+  function handleRestoreRecurring() {
+    const hasRecurringChecked = checked.some((item) => item.recurring);
+    if (!hasRecurringChecked) {
+      toast.info("No recurring items to restore");
+      return;
+    }
+
+    startTransition(async () => {
+      dispatchOptimistic({ type: "restoreRecurring" });
+      const result = await restoreRecurring();
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      const restoredItemIds = result.data;
+      if (restoredItemIds.length === 0) {
+        return;
+      }
+
+      toast.success("Recurring items restored", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            startTransition(async () => {
+              dispatchOptimistic({
+                type: "undoRestoreRecurring",
+                ids: restoredItemIds,
+              });
+              const undoResult = await undoRestoreRecurring(restoredItemIds);
+              if (!undoResult.ok) {
+                toast.error(undoResult.error);
+              }
+            });
+          },
+        },
+      });
+    });
   }
 
   return (
@@ -88,101 +142,35 @@ export function ListsWrapper({ itemsPromise }: Props) {
           <ListItem
             key={item.id}
             item={item}
-            onItemChecked={onItemChecked}
-            onItemDeleted={(item) => {
-              updateUncheckedOptimistic({
-                item: item,
-                type: "remove",
-              });
-            }}
-            onItemRecurringUpdated={(item) => {
-              updateUncheckedOptimistic({
-                item: { ...item, recurring: !item.recurring },
-                type: "update",
-              });
-            }}
-            onItemNameUpdated={(item) => {
-              updateCheckedOptimistic({
-                item: item,
-                type: "update",
-              });
-            }}
-          ></ListItem>
+            onToggleChecked={handleToggleChecked}
+            onDelete={handleDelete}
+            onToggleRecurring={handleToggleRecurring}
+            onRename={handleRename}
+          />
         ))}
       </ul>
 
-      <AddItem
-        items={items}
-        onItemAdded={(item) => updateUncheckedOptimistic({ item, type: "add" })}
-      />
+      <AddItem items={optimisticItems} onItemAdded={handleAddItem} />
       <div className="flex gap-2 items-center justify-center my-4">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-
-            const recurringItems = checked.filter((item) => item.recurring);
-
-            startTransition(() => {
-              updateCheckedOptimistic({ type: "restore" });
-              recurringItems.forEach((item) => {
-                updateUncheckedOptimistic({
-                  item: { ...item, checked: false },
-                  type: "add",
-                });
-              });
-            });
-
-            const restoredItemIds = await restoreRecurring();
-
-            toast.success("Recurring items restored", {
-              action: {
-                label: "Undo",
-                onClick: async () => {
-                  startTransition(() => {
-                    updateUncheckedOptimistic({ type: "restore" });
-                    recurringItems.forEach((item) => {
-                      updateCheckedOptimistic({
-                        item: { ...item, checked: true },
-                        type: "add",
-                      });
-                    });
-                  });
-                  await undoRestoreRecurring(restoredItemIds);
-                },
-              },
-            });
-          }}
-        >
-          <Button>Restore recurring</Button>
-        </form>
+        <Button type="button" onClick={handleRestoreRecurring}>
+          Restore recurring
+        </Button>
       </div>
-      <Separator></Separator>
-      <p className="mt-3 w-full text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+      <Separator />
+      <h2 className="mt-3 w-full text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">
         Checked items
-      </p>
+      </h2>
 
       <ul className="mt-1 w-full">
         {checked.map((item) => (
           <ListItem
             key={item.id}
             item={item}
-            onItemChecked={onItemUnchecked}
-            onItemDeleted={(item) => {
-              updateCheckedOptimistic({ item, type: "remove" });
-            }}
-            onItemRecurringUpdated={(item) => {
-              updateCheckedOptimistic({
-                item: { ...item, recurring: !item.recurring },
-                type: "update",
-              });
-            }}
-            onItemNameUpdated={(item) => {
-              updateCheckedOptimistic({
-                item: item,
-                type: "update",
-              });
-            }}
-          ></ListItem>
+            onToggleChecked={handleToggleChecked}
+            onDelete={handleDelete}
+            onToggleRecurring={handleToggleRecurring}
+            onRename={handleRename}
+          />
         ))}
       </ul>
     </>
