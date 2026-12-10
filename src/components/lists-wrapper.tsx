@@ -7,7 +7,6 @@ import {
   ChevronDown,
   RotateCcw,
   ShoppingBasket,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Item } from "@/db/schema";
@@ -51,11 +50,8 @@ export function ListsWrapper({ itemsPromise }: Props) {
 
   const unchecked = optimisticItems.filter((item) => !item.checked);
   const checked = optimisticItems.filter((item) => item.checked);
-  const totalCount = optimisticItems.length;
   const recurringCheckedCount = checked.filter((item) => item.recurring).length;
-  const progressPercent =
-    totalCount > 0 ? Math.round((checked.length / totalCount) * 100) : 0;
-  const allDone = totalCount > 0 && unchecked.length === 0;
+  const allDone = optimisticItems.length > 0 && unchecked.length === 0;
 
   function handleAddItem(name: string) {
     startTransition(async () => {
@@ -162,52 +158,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
 
   return (
     <Card className="w-full max-w-xl shadow-md shadow-black/[0.03] dark:shadow-black/25">
-      <CardHeader className="gap-3 p-3.5 pb-3 sm:gap-4 sm:p-6 sm:pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {allDone ? (
-              <Badge variant="blue" className="px-2.5 py-0.5 text-xs">
-                <Sparkles className="size-3" />
-                All done
-              </Badge>
-            ) : (
-              <Badge variant="blue" className="px-2.5 py-0.5 text-xs">
-                {unchecked.length} to buy
-              </Badge>
-            )}
-            {totalCount > 0 && (
-              <span className="truncate text-xs font-medium tabular-nums text-muted-foreground">
-                {checked.length}/{totalCount} checked
-              </span>
-            )}
-          </div>
-          {totalCount > 0 && (
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
-              {progressPercent}%
-            </span>
-          )}
-        </div>
-
-        {totalCount > 0 && (
-          <div className="relative">
-            <progress
-              className="sr-only"
-              value={progressPercent}
-              max={100}
-              aria-label="Shopping progress"
-            />
-            <div
-              aria-hidden="true"
-              className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
-        )}
-
+      <CardHeader className="p-3.5 pb-3 sm:p-6 sm:pb-4">
         <AddItem items={optimisticItems} onItemAdded={handleAddItem} />
       </CardHeader>
 
