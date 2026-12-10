@@ -11,6 +11,7 @@ import { Plus, Repeat, Search, X } from "lucide-react";
 import { Item } from "@/db/schema";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { filterComboboxOptions } from "./combobox-utils";
 
 interface ComboboxProps {
   options: Item[];
@@ -32,13 +33,7 @@ export function Combobox({
   placeholder = "Add an item...",
 }: ComboboxProps) {
   const trimmed = value.trim();
-  const normalizedQuery = trimmed.toLowerCase();
-  const filtered = options.filter((option) =>
-    option.name.toLowerCase().includes(normalizedQuery),
-  );
-  const hasExactMatch = filtered.some(
-    (item) => item.name.toLowerCase() === normalizedQuery,
-  );
+  const { filtered, hasExactMatch } = filterComboboxOptions(options, value);
 
   return (
     <ComboboxBase
