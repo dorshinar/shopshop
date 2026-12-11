@@ -9,6 +9,7 @@ import {
 } from "@headlessui/react";
 import { Plus, Repeat, Search, X } from "lucide-react";
 import { Item } from "@/db/schema";
+import { MAX_ITEM_NAME_LENGTH } from "@/api/validation";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { filterComboboxOptions } from "./combobox-utils";
@@ -58,6 +59,8 @@ export function Combobox({
           as={Input}
           dir="auto"
           autoComplete="off"
+          enterKeyHint="done"
+          maxLength={MAX_ITEM_NAME_LENGTH}
           className="h-10 sm:h-11 rounded-xl bg-muted/45 pl-9 pr-8 border-border/80 focus-visible:bg-background"
         />
         {value.length > 0 && (
@@ -65,14 +68,14 @@ export function Combobox({
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear item input"
-            className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 before:absolute before:-inset-2 before:content-[''] hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         )}
         <ComboboxOptions
           transition
-          className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 sm:max-h-64 overflow-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 empty:invisible"
+          className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 sm:max-h-64 overflow-auto overscroll-contain origin-top rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-xl transition-[transform,opacity] duration-150 data-leave:duration-100 ease-out data-closed:scale-[0.97] data-closed:-translate-y-1 data-closed:opacity-0 motion-reduce:data-closed:scale-100 motion-reduce:data-closed:translate-y-0 empty:invisible"
         >
           {trimmed.length > 0 && !hasExactMatch && (
             <ComboboxOption

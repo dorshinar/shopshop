@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Repeat, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { MAX_ITEM_NAME_LENGTH } from "@/api/validation";
 import { Item } from "@/db/schema";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -72,7 +73,7 @@ export function ListItem({
               item.recurring ? "non-recurring" : "recurring"
             }`}
             className={cn(
-              "size-8 rounded-lg transition-all",
+              "relative size-8 rounded-lg transition-[color,background-color,opacity,transform] duration-150 ease-out before:absolute before:-inset-y-1.5 before:-inset-x-0.5 before:content-['']",
               item.recurring
                 ? "bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/25 hover:bg-amber-500/25 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
                 : "text-muted-foreground/45 hover:text-foreground sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
@@ -94,7 +95,7 @@ export function ListItem({
             size="icon-sm"
             onClick={() => onDelete(item.id)}
             aria-label={`delete ${item.name}`}
-            className="size-8 rounded-lg text-muted-foreground/45 transition-all hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="relative size-8 rounded-lg text-muted-foreground/45 transition-[color,background-color,opacity,transform] duration-150 ease-out before:absolute before:-inset-y-1.5 before:-inset-x-0.5 before:content-[''] hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <Trash2 className="size-3.5 sm:size-4" />
           </Button>
@@ -130,9 +131,12 @@ export function ListItem({
             }
           }}
           autoComplete="off"
+          enterKeyHint="done"
+          maxLength={MAX_ITEM_NAME_LENGTH}
+          title={item.name}
           aria-label={`edit ${item.name} name`}
           className={cn(
-            "w-full truncate rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2.5 py-1 text-base sm:text-[15px] transition-all outline-none",
+            "w-full truncate rounded-lg border border-transparent bg-transparent px-1.5 sm:px-2.5 py-1 text-base sm:text-[15px] transition-[background-color,border-color,box-shadow] duration-150 ease-out outline-none",
             "focus:border-input focus:bg-background focus:ring-2 focus:ring-ring/20",
             "selection:bg-primary/20",
             item.checked

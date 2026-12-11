@@ -17,7 +17,7 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center p-6">
       <Card className="w-full max-w-md text-center">
         <CardContent className="flex flex-col items-center gap-3 pt-6">
           <div className="flex size-11 items-center justify-center rounded-full bg-destructive/12 text-destructive">
