@@ -1,23 +1,25 @@
 "use client";
 
+import type React from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme="system"
+      richColors
       position="bottom-center"
-      className="toaster group"
-      toastOptions={{
-        classNames: {
-          toast:
-            "group toast !bg-popover !text-popover-foreground !border-border !rounded-xl !shadow-lg",
-          description: "!text-muted-foreground",
-          actionButton:
-            "!bg-primary !text-primary-foreground !rounded-lg !font-medium",
-          cancelButton: "!bg-muted !text-muted-foreground !rounded-lg",
-        },
+      mobileOffset={{
+        bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
       }}
+      style={
+        {
+          "--normal-bg": "var(--popover)",
+          "--normal-text": "var(--popover-foreground)",
+          "--normal-border": "var(--border)",
+          "--border-radius": "var(--radius)",
+        } as React.CSSProperties
+      }
       {...props}
     />
   );

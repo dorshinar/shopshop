@@ -5,13 +5,15 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "@/lib/utils";
 
 function TooltipProvider({
-  delayDuration = 250,
+  delayDuration = 300,
+  skipDelayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
     <TooltipPrimitive.Provider
       data-slot="tooltip-provider"
       delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
       {...props}
     />
   );
@@ -41,7 +43,7 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 rounded-lg bg-foreground px-2.5 py-1 text-xs font-medium text-background shadow-md",
+          "z-50 origin-[var(--radix-tooltip-content-transform-origin)] rounded-lg bg-foreground px-2.5 py-1 text-xs font-medium text-background shadow-md",
           className,
         )}
         {...props}

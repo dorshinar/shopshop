@@ -7,6 +7,7 @@ import { Metadata, Viewport } from "next";
 
 export const viewport: Viewport = {
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f6f8fc" },
     { media: "(prefers-color-scheme: dark)", color: "#0d1320" },
@@ -39,7 +40,7 @@ export default function RootLayout({
     <html lang="en" className="h-full bg-background">
       <body
         className={cn(
-          "relative min-h-full w-full bg-background font-sans text-foreground antialiased pb-[env(safe-area-inset-bottom)]",
+          "relative min-h-full w-full bg-background font-sans text-foreground antialiased pb-[env(safe-area-inset-bottom,0px)]",
           fontSans.variable,
         )}
       >

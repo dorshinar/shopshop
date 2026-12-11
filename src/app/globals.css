@@ -2,6 +2,7 @@
 
 :root {
   --radius: 0.75rem;
+  --ease-ui-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background: oklch(0.978 0.005 250);
   --foreground: oklch(0.185 0.02 258);
   --card: oklch(1 0 0);
@@ -48,6 +49,7 @@
 }
 
 @theme inline {
+  --ease-out: var(--ease-ui-out);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -74,12 +76,66 @@
   --radius-2xl: calc(var(--radius) + 8px);
 }
 
+@keyframes tooltip-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  button,
+  a,
+  [role="button"],
+  [role="checkbox"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"],
+  [role="checkbox"] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
+
+[data-slot="tooltip-content"][data-state="delayed-open"] {
+  animation: tooltip-enter 125ms var(--ease-ui-out);
+}
+
+[data-slot="tooltip-content"][data-state="instant-open"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tooltip-content"][data-state="delayed-open"] {
+    animation: none;
   }
 }
