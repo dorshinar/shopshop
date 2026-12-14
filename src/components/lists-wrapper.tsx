@@ -1,7 +1,13 @@
 "use client";
 
-import { startTransition, use, useOptimistic, useState } from "react";
-import { createId } from "@paralleldrive/cuid2";
+import {
+  startTransition,
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
@@ -30,32 +36,87 @@ import {
 } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
 import { AddItem } from "./add-item";
+import { createOptimisticId, writeCachedItems } from "./items-cache";
 import { ListItem } from "./list-item";
 import {
   applyOptimisticAction,
   type OptimisticAction,
 } from "./optimistic-items";
 
+const RESUME_REFRESH_THRESHOLD_MS = 15_000;
+
 interface Props {
-  itemsPromise: Promise<Item[]>;
+  items: Item[];
 }
 
-export function ListsWrapper({ itemsPromise }: Props) {
-  const items = use(itemsPromise);
+export function ListsWrapper({ items }: Props) {
+  const router = useRouter();
   const [checkedOpen, setCheckedOpen] = useState(true);
   const [optimisticItems, dispatchOptimistic] = useOptimistic<
     Item[],
     OptimisticAction
   >(items, applyOptimisticAction);
+  const inFlightMutationsRef = useRef(0);
+  const hiddenAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    writeCachedItems(optimisticItems);
+  }, [optimisticItems]);
+
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+
+      if (
+        hiddenAtRef.current !== null &&
+        Date.now() - hiddenAtRef.current >= RESUME_REFRESH_THRESHOLD_MS &&
+        inFlightMutationsRef.current === 0
+      ) {
+        startTransition(() => {
+          router.refresh();
+        });
+      }
+      hiddenAtRef.current = null;
+    }
+
+    function handleOnline() {
+      if (inFlightMutationsRef.current === 0) {
+        startTransition(() => {
+          router.refresh();
+        });
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [router]);
 
   const unchecked = optimisticItems.filter((item) => !item.checked);
   const checked = optimisticItems.filter((item) => item.checked);
   const recurringCheckedCount = checked.filter((item) => item.recurring).length;
   const allDone = optimisticItems.length > 0 && unchecked.length === 0;
 
-  function handleAddItem(name: string) {
+  function runMutation(work: () => Promise<void>) {
     startTransition(async () => {
-      dispatchOptimistic({ type: "add", id: createId(), name });
+      inFlightMutationsRef.current += 1;
+      try {
+        await work();
+      } finally {
+        inFlightMutationsRef.current -= 1;
+      }
+    });
+  }
+
+  function handleAddItem(name: string) {
+    runMutation(async () => {
+      dispatchOptimistic({ type: "add", id: createOptimisticId(), name });
       const result = await insertItem(name);
       if (!result.ok) {
         toast.error(result.error);
@@ -64,7 +125,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
   }
 
   function handleToggleChecked(id: string, nextChecked: boolean) {
-    startTransition(async () => {
+    runMutation(async () => {
       dispatchOptimistic({ type: "toggleChecked", id, checked: nextChecked });
       const result = await checkItem(id, nextChecked);
       if (!result.ok) {
@@ -74,7 +135,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
   }
 
   function handleDelete(id: string) {
-    startTransition(async () => {
+    runMutation(async () => {
       dispatchOptimistic({ type: "delete", id });
       const result = await deleteItem(id);
       if (!result.ok) {
@@ -84,7 +145,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
   }
 
   function handleToggleRecurring(id: string, nextRecurring: boolean) {
-    startTransition(async () => {
+    runMutation(async () => {
       dispatchOptimistic({
         type: "toggleRecurring",
         id,
@@ -99,7 +160,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
 
   function handleRename(id: string, name: string): Promise<boolean> {
     return new Promise((resolve) => {
-      startTransition(async () => {
+      runMutation(async () => {
         dispatchOptimistic({ type: "rename", id, name });
         const result = await updateName(id, name);
         if (!result.ok) {
@@ -118,7 +179,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
       return;
     }
 
-    startTransition(async () => {
+    runMutation(async () => {
       dispatchOptimistic({ type: "restoreRecurring" });
       const result = await restoreRecurring();
       if (!result.ok) {
@@ -139,7 +200,7 @@ export function ListsWrapper({ itemsPromise }: Props) {
           action: {
             label: "Undo",
             onClick: () => {
-              startTransition(async () => {
+              runMutation(async () => {
                 dispatchOptimistic({
                   type: "undoRestoreRecurring",
                   ids: restoredItemIds,

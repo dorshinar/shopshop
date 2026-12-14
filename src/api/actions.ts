@@ -1,9 +1,10 @@
 "use server";
 
 import { getDb } from "@/db/db";
+import { ITEMS_CACHE_TAG } from "@/db/queries";
 import { items } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   isUniqueConstraintError,
   parseItemId,
@@ -14,6 +15,11 @@ import {
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true; data: T })
   | { ok: false; error: string };
+
+function invalidateItemsCache() {
+  updateTag(ITEMS_CACHE_TAG);
+  revalidatePath("/");
+}
 
 export async function insertItem(name: string): Promise<ActionResult> {
   const parsed = parseItemName(name);
@@ -27,7 +33,7 @@ export async function insertItem(name: string): Promise<ActionResult> {
       .values({ name: parsed.value })
       .onConflictDoUpdate({ target: items.name, set: { checked: false } });
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     console.error("Failed to insert item:", error);
@@ -54,7 +60,7 @@ export async function updateRecurring(
       .set({ recurring })
       .where(eq(items.id, parsedId.value));
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     console.error("Failed to update recurring status:", error);
@@ -71,7 +77,7 @@ export async function deleteItem(id: string): Promise<ActionResult> {
   try {
     await getDb().delete(items).where(eq(items.id, parsedId.value));
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     console.error("Failed to delete item:", error);
@@ -98,7 +104,7 @@ export async function checkItem(
       .set({ checked })
       .where(eq(items.id, parsedId.value));
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     console.error("Failed to update item checked status:", error);
@@ -126,7 +132,7 @@ export async function updateName(
       .set({ name: parsedName.value })
       .where(eq(items.id, parsedId.value));
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
@@ -145,7 +151,7 @@ export async function restoreRecurring(): Promise<ActionResult<string[]>> {
       .where(and(eq(items.recurring, true), eq(items.checked, true)))
       .returning({ id: items.id });
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true, data: restoredItems.map((item) => item.id) };
   } catch (error) {
     console.error("Failed to restore recurring items:", error);
@@ -171,7 +177,7 @@ export async function undoRestoreRecurring(
       .set({ checked: true })
       .where(inArray(items.id, parsedIds.value));
 
-    revalidatePath("/");
+    invalidateItemsCache();
     return { ok: true };
   } catch (error) {
     console.error("Failed to undo restore recurring items:", error);
