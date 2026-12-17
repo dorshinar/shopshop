@@ -42,7 +42,7 @@
     "drizzle-kit": "^0.31.11",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2"
