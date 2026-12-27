@@ -10,7 +10,29 @@ Create a `.env.local` file with:
 POSTGRES_URL="postgres://..."
 # Optional: set to "prod_" to target the prod_items table (defaults to dev_items)
 POSTGRES_PREFIX=""
+# Optional: protect /api/mcp with Bearer token auth (recommended on Vercel)
+MCP_API_KEY=""
 ```
+
+## Agent Compatibility (WebMCP & Remote MCP)
+
+- **WebMCP (in-browser agents):** The shopping list automatically registers tools via `document.modelContext` (falling back to `navigator.modelContext`) when supported by the browser.
+- **Remote MCP Server (`/api/mcp`):** A stateless Streamable HTTP MCP endpoint hosted directly by Next.js / Vercel. Configure any MCP client (Cursor, Claude Desktop, VS Code, etc.) with:
+
+```json
+{
+  "mcpServers": {
+    "shopshop": {
+      "url": "https://<your-deployment>.vercel.app/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-MCP_API_KEY>"
+      }
+    }
+  }
+}
+```
+
+Available tools on both WebMCP and `/api/mcp`: `list_items`, `add_item`, `set_item_checked`, `set_item_recurring`, `rename_item`, `delete_item`, and `restore_recurring_items`.
 
 ## Development
 

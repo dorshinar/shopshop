@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { Item } from "@/db/schema";
 import {
+  type ActionResult,
   checkItem,
   deleteItem,
   insertItem,
@@ -42,6 +43,7 @@ import {
   applyOptimisticAction,
   type OptimisticAction,
 } from "./optimistic-items";
+import { useShoppingWebMcp } from "./use-shopping-webmcp";
 
 const RESUME_REFRESH_THRESHOLD_MS = 15_000;
 
@@ -103,49 +105,74 @@ export function ListsWrapper({ items }: Props) {
   const recurringCheckedCount = checked.filter((item) => item.recurring).length;
   const allDone = optimisticItems.length > 0 && unchecked.length === 0;
 
-  function runMutation(work: () => Promise<void>) {
-    startTransition(async () => {
-      inFlightMutationsRef.current += 1;
-      try {
-        await work();
-      } finally {
-        inFlightMutationsRef.current -= 1;
-      }
+  function runMutation<T>(work: () => Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      startTransition(async () => {
+        inFlightMutationsRef.current += 1;
+        try {
+          resolve(await work());
+        } catch (error) {
+          reject(error);
+        } finally {
+          inFlightMutationsRef.current -= 1;
+        }
+      });
     });
   }
 
-  function handleAddItem(name: string) {
-    runMutation(async () => {
+  function performAddItem(name: string): Promise<ActionResult> {
+    return runMutation(async () => {
       dispatchOptimistic({ type: "add", id: createOptimisticId(), name });
       const result = await insertItem(name);
       if (!result.ok) {
         toast.error(result.error);
       }
+      return result;
     });
   }
 
-  function handleToggleChecked(id: string, nextChecked: boolean) {
-    runMutation(async () => {
+  function handleAddItem(name: string) {
+    void performAddItem(name);
+  }
+
+  function performToggleChecked(
+    id: string,
+    nextChecked: boolean,
+  ): Promise<ActionResult> {
+    return runMutation(async () => {
       dispatchOptimistic({ type: "toggleChecked", id, checked: nextChecked });
       const result = await checkItem(id, nextChecked);
       if (!result.ok) {
         toast.error(result.error);
       }
+      return result;
     });
   }
 
-  function handleDelete(id: string) {
-    runMutation(async () => {
+  function handleToggleChecked(id: string, nextChecked: boolean) {
+    void performToggleChecked(id, nextChecked);
+  }
+
+  function performDelete(id: string): Promise<ActionResult> {
+    return runMutation(async () => {
       dispatchOptimistic({ type: "delete", id });
       const result = await deleteItem(id);
       if (!result.ok) {
         toast.error(result.error);
       }
+      return result;
     });
   }
 
-  function handleToggleRecurring(id: string, nextRecurring: boolean) {
-    runMutation(async () => {
+  function handleDelete(id: string) {
+    void performDelete(id);
+  }
+
+  function performToggleRecurring(
+    id: string,
+    nextRecurring: boolean,
+  ): Promise<ActionResult> {
+    return runMutation(async () => {
       dispatchOptimistic({
         type: "toggleRecurring",
         id,
@@ -155,41 +182,47 @@ export function ListsWrapper({ items }: Props) {
       if (!result.ok) {
         toast.error(result.error);
       }
+      return result;
     });
   }
 
-  function handleRename(id: string, name: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      runMutation(async () => {
-        dispatchOptimistic({ type: "rename", id, name });
-        const result = await updateName(id, name);
-        if (!result.ok) {
-          toast.error(result.error);
-          resolve(false);
-          return;
-        }
-        resolve(true);
-      });
+  function handleToggleRecurring(id: string, nextRecurring: boolean) {
+    void performToggleRecurring(id, nextRecurring);
+  }
+
+  function performRename(id: string, name: string): Promise<ActionResult> {
+    return runMutation(async () => {
+      dispatchOptimistic({ type: "rename", id, name });
+      const result = await updateName(id, name);
+      if (!result.ok) {
+        toast.error(result.error);
+      }
+      return result;
     });
   }
 
-  function handleRestoreRecurring() {
+  async function handleRename(id: string, name: string): Promise<boolean> {
+    const result = await performRename(id, name);
+    return result.ok;
+  }
+
+  function performRestoreRecurring(): Promise<ActionResult<string[]>> {
     if (recurringCheckedCount === 0) {
       toast.info("No recurring items to restore");
-      return;
+      return Promise.resolve({ ok: true, data: [] });
     }
 
-    runMutation(async () => {
+    return runMutation(async () => {
       dispatchOptimistic({ type: "restoreRecurring" });
       const result = await restoreRecurring();
       if (!result.ok) {
         toast.error(result.error);
-        return;
+        return result;
       }
 
       const restoredItemIds = result.data;
       if (restoredItemIds.length === 0) {
-        return;
+        return result;
       }
 
       toast.success(
@@ -200,7 +233,7 @@ export function ListsWrapper({ items }: Props) {
           action: {
             label: "Undo",
             onClick: () => {
-              runMutation(async () => {
+              void runMutation(async () => {
                 dispatchOptimistic({
                   type: "undoRestoreRecurring",
                   ids: restoredItemIds,
@@ -214,8 +247,24 @@ export function ListsWrapper({ items }: Props) {
           },
         },
       );
+
+      return result;
     });
   }
+
+  function handleRestoreRecurring() {
+    void performRestoreRecurring();
+  }
+
+  useShoppingWebMcp({
+    getItems: () => optimisticItems,
+    addItem: performAddItem,
+    setItemChecked: performToggleChecked,
+    setItemRecurring: performToggleRecurring,
+    renameItem: performRename,
+    deleteItem: performDelete,
+    restoreRecurring: performRestoreRecurring,
+  });
 
   return (
     <Card className="w-full max-w-xl shadow-md shadow-black/[0.03] dark:shadow-black/25">
